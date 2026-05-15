@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>二战心理状态评估系统</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+background:#f4f6fb;
+color:#222;
+line-height:1.8;
+}
+
+.container{
+max-width:950px;
+margin:40px auto;
+padding:24px;
+}
+
+.card{
+background:#fff;
+border-radius:28px;
+padding:38px;
+box-shadow:0 12px 40px rgba(0,0,0,0.06);
+}
+
+h1{
+margin-top:0;
+font-size:36px;
+}
+
+.desc{
+color:#666;
+margin-bottom:36px;
+}
+
+.section-title{
+margin-top:54px;
+margin-bottom:24px;
+font-size:24px;
+font-weight:700;
+border-left:5px solid #5b5ce2;
+padding-left:14px;
+}
+
+.question{
+margin-bottom:30px;
+padding-bottom:20px;
+border-bottom:1px solid #eee;
+}
+
+.question-title{
+font-size:17px;
+font-weight:600;
+margin-bottom:16px;
+}
+
+.options{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+label{
+display:flex;
+align-items:center;
+gap:12px;
+padding:16px;
+background:#f7f8fc;
+border-radius:16px;
+cursor:pointer;
+transition:0.2s;
+font-size:15px;
+line-height:1.6;
+}
+
+label:hover{
+background:#eef1ff;
+transform:translateY(-1px);
+}
+
+button{
+width:100%;
+margin-top:40px;
+padding:18px;
+border:none;
+border-radius:18px;
+background:#5b5ce2;
+color:white;
+font-size:18px;
+font-weight:700;
+cursor:pointer;
+}
+
+.result{
+display:none;
+margin-top:40px;
+padding:32px;
+border-radius:24px;
+background:#f8fafc;
+}
+
+.score{
+font-size:46px;
+font-weight:800;
+color:#5b5ce2;
+}
+
+.result-title{
+font-size:28px;
+font-weight:700;
+margin:14px 0 20px;
+}
+
+.advice{
+white-space:pre-line;
+line-height:1.9;
+color:#444;
+}
+
+.risk-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:16px;
+margin-top:28px;
+}
+
+.risk-card{
+background:white;
+border-radius:18px;
+padding:18px;
+box-shadow:0 4px 12px rgba(0,0,0,0.04);
+}
+
+.risk-title{
+font-size:15px;
+color:#666;
+margin-bottom:8px;
+}
+
+.risk-score{
+font-size:30px;
+font-weight:700;
+color:#5b5ce2;
+}
+
+.tag{
+display:inline-block;
+padding:10px 16px;
+border-radius:999px;
+background:#ececff;
+margin-top:20px;
+font-weight:600;
+color:#4b4bc9;
+}
+
+.ai-box{
+margin-top:30px;
+padding:24px;
+border-radius:18px;
+background:white;
+border:1px solid #ececec;
+}
+
+.ai-title{
+font-size:20px;
+font-weight:700;
+margin-bottom:14px;
+}
+
+.footer{
+margin-top:28px;
+font-size:13px;
+color:#999;
+text-align:center;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<h1>二战心理状态评估系统</h1>
+
+<div class="desc">
+本测评用于评估你当前的精神状态、二战动机结构与现实支撑系统。<br><br>
+
+请根据最近一个月的真实状态作答。<br>
+不要按“理想中的自己”回答，而按“真实的自己”回答。
+</div>
+
+<div id="questions"></div>
+
+<button onclick="calculateScore()">
+生成分析报告
+</button>
+
+<div class="result" id="result">
+
+<div class="score" id="score"></div>
+
+<div class="result-title" id="resultTitle"></div>
+
+<div class="advice" id="advice"></div>
+
+<div class="tag" id="tag"></div>
+
+<div class="risk-grid">
+
+<div class="risk-card">
+<div class="risk-title">完美主义指数</div>
+<div class="risk-score" id="perfection"></div>
+</div>
+
+<div class="risk-card">
+<div class="risk-title">自我攻击指数</div>
+<div class="risk-score" id="selfAttack"></div>
+</div>
+
+<div class="risk-card">
+<div class="risk-title">比较驱动指数</div>
+<div class="risk-score" id="compare"></div>
+</div>
+
+<div class="risk-card">
+<div class="risk-title">精神耗竭指数</div>
+<div class="risk-score" id="burnout"></div>
+</div>
+
+</div>
+
+<div class="ai-box">
+
+<div class="ai-title">
+追问
+</div>
+
+<div id="aiQuestion"></div>
+
+</div>
+
+</div>
+
+<div class="footer">
+本测评不构成医学或心理诊断，仅用于辅助自我理解。
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const questions = [
+
+"最近一个月，我经常感到“只是活着就已经很累”",
+"即使没有明显事情，我的大脑也很难真正放松",
+"我最近对很多事情逐渐失去兴趣或期待感",
+"压力一出现，我就容易迅速进入停摆或逃避状态",
+"我长期处于“撑着”的状态，而不是稳定生活",
+
+"当我需要完成一件事时，我通常还能维持基本行动",
+"即使效率不高，我也还能慢慢推进任务",
+"我现在的问题更像是疲惫，而不是完全失去能力",
+"我能够逐渐从失败或打击中恢复行动",
+"我目前仍保留一定的现实执行力",
+
+"我仍然对目标方向本身存在真实兴趣",
+"即使没有人知道结果，我也可能仍会想继续尝试",
+"我希望通过二战获得成长，而不只是“证明自己”",
+"我能够区分“我想读研”和“我害怕失败”",
+"如果未来出现其他合适路径，我并不一定非要二战不可",
+
+"我很难允许自己“只是还可以”",
+"我经常觉得自己必须足够优秀才值得被认可",
+"我会因为一点小失误而长时间否定自己",
+"我对自己的要求经常高到让我痛苦",
+"即使已经做得不错，我仍然觉得“不够”",
+
+"看到同龄人进展顺利时，我会明显焦虑",
+"我很难不把自己的人生和别人比较",
+"别人取得成绩时，我会下意识怀疑自己的价值",
+"我会反复关注别人“比我强”的地方",
+"我经常觉得自己落后于周围的人",
+
+"我很容易把结果不好理解成“我这个人不够好”",
+"失败会让我产生很强烈的羞耻感",
+"如果长期没有成果，我会怀疑自己存在的意义",
+"我会把成绩、学历或成就当成价值证明",
+"我很难接受一个“不突出”的自己",
+
+"我目前拥有基本生活与经济支持",
+"我的现实环境允许我继续尝试",
+"我身边至少存在一部分能够提供理解或支持的人",
+"我的身体状态基本能承受长期压力",
+"即使未来计划变化，我也不至于完全失去生活支点",
+
+"我能够想象：即使不读研，我的人生也仍然可能有价值",
+"除了考试，我仍然存在其他可能感兴趣的发展方向",
+"我开始意识到：“赢一次”并不能彻底解决人生问题",
+"我愿意慢慢建立属于自己的路径，而不只是追逐标准答案",
+"我能够接受人生路径可能不是线性的",
+
+"即使情绪低落，我通常也能逐渐恢复",
+"我能够觉察到自己的情绪状态变化",
+"当我状态不好时，我愿意允许自己休息",
+"我正在慢慢学习，不再只通过“结果”评价自己",
+"我愿意把“活下去并建立生活”放在“证明自己”之前"
+
+];
+
+const options = [
+"1 | 非常不符合",
+"2 | 比较不符合",
+"3 | 不确定/中间状态",
+"4 | 比较符合",
+"5 | 非常符合"
+];
+
+const container = document.getElementById("questions");
+
+questions.forEach((q,index)=>{
+
+const div = document.createElement("div");
+
+div.className = "question";
+
+div.innerHTML = `
+
+<div class="question-title">
+${index+1}. ${q}
+</div>
+
+<div class="options">
+
+${options.map((op,i)=>`
+
+<label>
+<input type="radio" name="q${index}" value="${i+1}">
+${op}
+</label>
+
+`).join("")}
+
+</div>
+
+`;
+
+container.appendChild(div);
+
+});
+
+function calculateScore(){
+
+let total = 0;
+
+let values = [];
+
+for(let i=0;i<questions.length;i++){
+
+const checked = document.querySelector(`input[name="q${i}"]:checked`);
+
+if(!checked){
+
+alert(`请完成第 ${i+1} 题`);
+
+return;
+
+}
+
+const value = Number(checked.value);
+
+values.push(value);
+
+total += value;
+
+}
+
+const burnout =
+Math.round(
+(values[0]+values[1]+values[2]+values[3]+values[4])/5*20
+);
+
+const perfection =
+Math.round(
+(values[15]+values[16]+values[17]+values[18]+values[19])/5*20
+);
+
+const compare =
+Math.round(
+(values[20]+values[21]+values[22]+values[23]+values[24])/5*20
+);
+
+const selfAttack =
+Math.round(
+(values[25]+values[26]+values[27]+values[28]+values[29])/5*20
+);
+
+document.getElementById("perfection").innerText =
+perfection;
+
+document.getElementById("selfAttack").innerText =
+selfAttack;
+
+document.getElementById("compare").innerText =
+compare;
+
+document.getElementById("burnout").innerText =
+burnout;
+
+const result = document.getElementById("result");
+
+const score = document.getElementById("score");
+
+const title = document.getElementById("resultTitle");
+
+const advice = document.getElementById("advice");
+
+const tag = document.getElementById("tag");
+
+const aiQuestion = document.getElementById("aiQuestion");
+
+score.innerText = total + " / 225";
+
+let type = "";
+
+if(burnout >= 75){
+
+type = "高功能耗竭型";
+
+tag.innerText = type;
+
+title.innerText =
+"你目前更像长期高压后的耗竭状态";
+
+advice.innerText =
+`你可能已经长期处于：
+高要求、高压力、高自我消耗的状态。
+
+你并不是“不努力”，
+而是已经消耗太久。
+
+现在更重要的：
+不是继续逼迫自己，
+而是重新恢复现实感与生活感。`;
+
+aiQuestion.innerText =
+"如果现在允许你“不证明自己”，你最想先恢复什么？";
+
+}
+
+else if(perfection >= 80){
+
+type = "执念型二战";
+
+tag.innerText = type;
+
+title.innerText =
+"你可能存在较强的结果执念";
+
+advice.innerText =
+`你对自己的要求很高，
+也容易把结果等同于价值。
+
+你真正害怕的，
+可能不只是失败，
+而是“失败意味着我不够好”。
+
+这种状态下继续高压投入，
+容易进一步伤害自己。`;
+
+aiQuestion.innerText =
+"如果没有任何人知道你的结果，你还会继续吗？";
+
+}
+
+else if(total >= 155){
+
+type = "现实探索型";
+
+tag.innerText = type;
+
+title.innerText =
+"你目前仍保留一定行动能力";
+
+advice.innerText =
+`你虽然仍然存在焦虑与不确定，
+但已经开始逐渐意识到：
+
+人生并不只有一种标准答案。
+
+相比孤注一掷，
+你更适合：
+边恢复、边探索、边建立自己的路径。`;
+
+aiQuestion.innerText =
+"除了“赢一次”，你还希望人生获得什么？";
+
+}
+
+else{
+
+type = "恢复型Gap";
+
+tag.innerText = type;
+
+title.innerText =
+"你目前可能更需要恢复";
+
+advice.innerText =
+`你现在最需要的，
+不是立刻决定未来，
+而是重新建立：
+睡眠、生活感、行动力与情绪稳定。
+
+很多时候，
+恢复本身也是一种前进。`;
+
+aiQuestion.innerText =
+"你上一次真正感到轻松或快乐，是什么时候？";
+
+}
+
+result.style.display = "block";
+
+result.scrollIntoView({
+behavior:"smooth"
+});
+
+}
+
+</script>
+
+</body>
+</html>
